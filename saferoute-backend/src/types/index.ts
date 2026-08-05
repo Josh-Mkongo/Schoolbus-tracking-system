@@ -22,6 +22,7 @@ export interface Bus {
   model?:       string;
   capacity:     number;
   driver_id?:   number;
+  traccar_device_id?: number;
   is_active:    boolean;
 }
 

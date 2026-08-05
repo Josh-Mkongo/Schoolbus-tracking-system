@@ -1,8 +1,9 @@
 -- SafeRoute School Bus Tracking System
 -- MySQL Database Schema (3NF)
 
-CREATE DATABASE IF NOT EXISTS saferoute CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE saferoute;
+-- Run this file against the database named by DB_NAME. Keeping the target
+-- database outside the schema avoids silently creating tables in a different
+-- database from the one used by the backend.
 
 -- ─────────────────────────────────────────────
 -- USERS (parents, admins, drivers)
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS buses (
   model         VARCHAR(80),
   capacity      INT NOT NULL DEFAULT 30,
   driver_id     INT,
+  traccar_device_id BIGINT UNSIGNED NULL UNIQUE,
   is_active     BOOLEAN DEFAULT TRUE,
   created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (driver_id) REFERENCES users(id) ON DELETE SET NULL,

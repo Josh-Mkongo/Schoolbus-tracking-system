@@ -9,6 +9,7 @@ import routeRoutes   from "./routes/routeRoutes";
 import tripRoutes    from "./routes/tripRoutes";
 import miscRoutes    from "./routes/miscRoutes";
 import driverRoutes  from "./routes/driverRoutes";
+import trackingRoutes from "./routes/trackingRoutes";
 
 dotenv.config();
 
@@ -30,6 +31,7 @@ app.use("/api/buses",  busRoutes);
 app.use("/api/routes", routeRoutes);
 app.use("/api/trips",    tripRoutes);
 app.use("/api/drivers",  driverRoutes);
+app.use("/api",          trackingRoutes);
 app.use("/api",          miscRoutes);
 
 // 404 handler

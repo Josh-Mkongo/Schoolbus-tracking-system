@@ -49,14 +49,14 @@ export default function BusMap({
 
       // Defensive: clear any stale Leaflet state left on the DOM node
       // (can happen with Strict Mode / Fast Refresh remounts)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
       if ((containerRef.current as any)._leaflet_id) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
         delete (containerRef.current as any)._leaflet_id;
       }
 
       // Fix default icons
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
       delete (L.Icon.Default.prototype as any)._getIconUrl;
       L.Icon.Default.mergeOptions({
         iconRetinaUrl:
@@ -81,7 +81,7 @@ export default function BusMap({
       const busIcon = L.divIcon({
         className: "",
         html: `<div style="
-          width:36px; height:36px; border-radius:50%; 
+          width:36px; height:36px; border-radius:50%;
           background:#F5A623; border:3px solid #0F2B5B;
           display:flex; align-items:center; justify-content:center;
           box-shadow:0 2px 8px rgba(0,0,0,0.25); font-size:18px">🚌</div>`,
@@ -125,19 +125,19 @@ export default function BusMap({
       cancelled = true;
       initializingRef.current = false;
       if (mapRef.current) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
         (mapRef.current as any).remove();
         mapRef.current = null;
       }
       busMarkerRef.current = null;
       // Extra safety: strip any leftover Leaflet id from the container
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
       if (containerRef.current && (containerRef.current as any)._leaflet_id) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
         delete (containerRef.current as any)._leaflet_id;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   // Update bus marker on position change

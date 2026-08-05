@@ -5,6 +5,7 @@ import Sidebar from "@/components/Sidebar";
 import StatCard from "@/components/StatCard";
 import { apiFetch } from "@/lib/api";
 import { useSocket, GpsUpdate } from "@/hooks/useSocket";
+import { useBusLocation } from "@/hooks/useBusLocation";
 import {
   LayoutDashboard,
   Bus,
@@ -73,6 +74,7 @@ export default function AdminDashboard() {
     null,
   );
   const [searchTerm, setSearchTerm] = useState("");
+  const { location: liveLocation, gpsUnavailable } = useBusLocation(selectedBusId);
 
   const {
     connected: socketConnected,
@@ -160,6 +162,12 @@ export default function AdminDashboard() {
       }
     };
   }, [selectedBusId, subscribeBus, unsubscribeBus, onGpsUpdate, offGpsUpdate]);
+
+  // The backend resolves this SafeRoute endpoint from Traccar every 7 seconds.
+  useEffect(() => {
+    if (!liveLocation) return;
+    setBusPos({ lat: Number(liveLocation.latitude), lng: Number(liveLocation.longitude) });
+  }, [liveLocation]);
 
   // Active trip IDs for highlighting
   const activeBusIds = useMemo(
@@ -447,7 +455,7 @@ export default function AdminDashboard() {
                   className="text-sm font-medium"
                   style={{ color: "var(--text-primary)" }}
                 >
-                  {selectedBus
+                  {gpsUnavailable ? "GPS temporarily unavailable" : selectedBus
                     ? `${selectedBus.plate_number} – ${selectedBus.route_name || "No route"}`
                     : "No bus selected"}
                 </p>
@@ -476,6 +484,19 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
+
+        {selectedBus && (
+          <div className="mt-4 rounded-2xl border px-5 py-3 grid grid-cols-2 md:grid-cols-4 gap-3 text-xs" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
+            <p style={{ color: "var(--text-secondary)" }}>Bus status <strong style={{ color: liveLocation?.device_status === "online" ? "var(--teal)" : "var(--slate)" }}>{liveLocation?.device_status === "online" ? "Online" : liveLocation?.device_status || "Unknown"}</strong></p>
+            <p style={{ color: "var(--text-secondary)" }}>GPS <strong style={{ color: gpsUnavailable ? "var(--danger)" : "var(--text-primary)" }}>{gpsUnavailable ? "GPS temporarily unavailable" : liveLocation?.gps_status || "Waiting"}</strong></p>
+            <p style={{ color: "var(--text-secondary)" }}>Speed <strong style={{ color: "var(--text-primary)" }}>{liveLocation?.speed_kmh !== undefined ? `${liveLocation.speed_kmh} km/h` : "—"}</strong></p>
+            <p style={{ color: "var(--text-secondary)" }}>Last update <strong style={{ color: "var(--text-primary)" }}>{liveLocation?.recorded_at ? formatTime(liveLocation.recorded_at) : "—"}</strong></p>
+            <p style={{ color: "var(--text-secondary)" }}>Driver <strong style={{ color: "var(--text-primary)" }}>{selectedBus.driver_name || "Unassigned"}</strong></p>
+            <p style={{ color: "var(--text-secondary)" }}>Route <strong style={{ color: "var(--text-primary)" }}>{selectedBus.route_name || "Unassigned"}</strong></p>
+            <p style={{ color: "var(--text-secondary)" }}>Ignition <strong style={{ color: "var(--text-primary)" }}>{liveLocation?.ignition === null || liveLocation?.ignition === undefined ? "—" : liveLocation.ignition ? "On" : "Off"}</strong></p>
+            <p style={{ color: "var(--text-secondary)" }}>Battery <strong style={{ color: "var(--text-primary)" }}>{liveLocation?.battery === null || liveLocation?.battery === undefined ? "—" : liveLocation.battery}</strong></p>
+          </div>
+        )}
 
         {/* Recent activity */}
         <div

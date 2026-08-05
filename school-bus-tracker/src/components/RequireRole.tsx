@@ -58,7 +58,7 @@ export default function RequireRole({
     setChecked(true);
     // Only re-run if the role this guard expects changes; pathname/router
     // identity churn shouldn't force a re-check.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [role]);
 
   // Render nothing until we've confirmed the stored user matches this

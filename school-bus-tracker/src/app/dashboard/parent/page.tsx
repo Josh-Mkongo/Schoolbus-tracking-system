@@ -7,6 +7,7 @@ import StatCard from "@/components/StatCard";
 import { MapPin, Bell, Clock, Bus, Home, Settings, GraduationCap, AlertTriangle, Radio } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useSocket, GpsUpdate } from "@/hooks/useSocket";
+import { useBusLocation } from "@/hooks/useBusLocation";
 
 const BusMap = dynamic(() => import("@/components/BusMap"), { ssr: false });
 
@@ -56,6 +57,8 @@ export default function ParentDashboard() {
   const [eta, setEta] = useState<number | null>(null);
   const [gpsLive, setGpsLive] = useState(false);
   const [emergencyBanner, setEmergencyBanner] = useState<{ message: string; timestamp: string } | null>(null);
+  const selectedBusId = students[selectedIdx]?.bus_id || null;
+  const { location: liveLocation, gpsUnavailable } = useBusLocation(selectedBusId);
 
   // Socket.io connection for real-time GPS
   const { connected: socketConnected, subscribeBus, unsubscribeBus, onGpsUpdate, onEmergencyAlert } = useSocket();
@@ -79,6 +82,12 @@ export default function ParentDashboard() {
       unsubscribeBus(busId);
     };
   }, [selectedIdx, students, subscribeBus, unsubscribeBus, onGpsUpdate]);
+
+  useEffect(() => {
+    if (!liveLocation) return;
+    setBusPos({ lat: Number(liveLocation.latitude), lng: Number(liveLocation.longitude) });
+    setGpsLive(true);
+  }, [liveLocation]);
 
   // Listen for real-time emergency alerts. These arrive on this parent's own
   // socket room (server-side scoped to their children's buses), independent
@@ -273,7 +282,7 @@ if (userStr) {
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: gpsLive ? "#0D9488" : "var(--slate)" }} />
                 <p className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
-                  {gpsLive ? "Live tracking" : routeCoords.length > 0 ? "Waiting for GPS signal..." : "No route assigned yet"}
+                  {gpsUnavailable ? "GPS temporarily unavailable" : gpsLive ? "Live tracking" : routeCoords.length > 0 ? "Waiting for GPS signal..." : "No route assigned yet"}
                 </p>
               </div>
               {socketConnected && (
@@ -296,6 +305,15 @@ if (userStr) {
               )}
             </div>
           </div>
+
+          {student?.bus_id && (
+            <div className="md:col-span-2 rounded-xl border px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
+              <p style={{ color: "var(--text-secondary)" }}>Bus <strong style={{ color: liveLocation?.device_status === "online" ? "var(--teal)" : "var(--text-primary)" }}>{liveLocation?.device_status === "online" ? "Online" : liveLocation?.device_status || "Waiting"}</strong></p>
+              <p style={{ color: "var(--text-secondary)" }}>GPS <strong style={{ color: gpsUnavailable ? "var(--danger)" : "var(--text-primary)" }}>{gpsUnavailable ? "GPS temporarily unavailable" : liveLocation?.gps_status || "Waiting"}</strong></p>
+              <p style={{ color: "var(--text-secondary)" }}>Speed <strong style={{ color: "var(--text-primary)" }}>{liveLocation?.speed_kmh !== undefined ? `${liveLocation.speed_kmh} km/h` : "—"}</strong></p>
+              <p style={{ color: "var(--text-secondary)" }}>Last update <strong style={{ color: "var(--text-primary)" }}>{liveLocation?.recorded_at ? new Date(liveLocation.recorded_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—"}</strong></p>
+            </div>
+          )}
 
           {/* Stop list */}
           <div className="bg-white rounded-2xl border p-5" style={{ borderColor: "var(--border)" }}>

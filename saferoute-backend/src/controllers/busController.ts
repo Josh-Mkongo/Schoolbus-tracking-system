@@ -39,11 +39,11 @@ export async function getBusById(req: Request, res: Response): Promise<void> {
 }
 
 export async function createBus(req: Request, res: Response): Promise<void> {
-  const { plate_number, model, capacity, driver_id, route_id } = req.body;
+  const { plate_number, model, capacity, driver_id, route_id, traccar_device_id } = req.body;
   try {
     const [result] = await pool.query(
-      "INSERT INTO buses (plate_number, model, capacity, driver_id) VALUES (?, ?, ?, ?)",
-      [plate_number, model || null, capacity || 30, driver_id || null]
+      "INSERT INTO buses (plate_number, model, capacity, driver_id, traccar_device_id) VALUES (?, ?, ?, ?, ?)",
+      [plate_number, model || null, capacity || 30, driver_id || null, traccar_device_id || null]
     );
     const id = (result as { insertId: number }).insertId;
 
@@ -55,7 +55,7 @@ export async function createBus(req: Request, res: Response): Promise<void> {
       );
     }
 
-    res.status(201).json({ id, plate_number, model, capacity, driver_id, route_id: route_id || null });
+    res.status(201).json({ id, plate_number, model, capacity, driver_id, route_id: route_id || null, traccar_device_id: traccar_device_id || null });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal server error" });
@@ -63,11 +63,12 @@ export async function createBus(req: Request, res: Response): Promise<void> {
 }
 
 export async function updateBus(req: Request, res: Response): Promise<void> {
-  const { plate_number, model, capacity, driver_id, is_active, route_id } = req.body;
+  const { plate_number, model, capacity, driver_id, is_active, route_id, traccar_device_id } = req.body;
+  const updatesDeviceLink = Object.prototype.hasOwnProperty.call(req.body, "traccar_device_id");
   try {
     await pool.query(
-      "UPDATE buses SET plate_number=?, model=?, capacity=?, driver_id=?, is_active=? WHERE id=?",
-      [plate_number, model, capacity, driver_id, is_active ?? true, req.params.id]
+      "UPDATE buses SET plate_number=?, model=?, capacity=?, driver_id=?, traccar_device_id=IF(?, ?, traccar_device_id), is_active=? WHERE id=?",
+      [plate_number, model, capacity, driver_id, updatesDeviceLink, traccar_device_id || null, is_active ?? true, req.params.id]
     );
 
     // Update route assignment: remove old, insert new
@@ -90,27 +91,6 @@ export async function deleteBus(req: Request, res: Response): Promise<void> {
   try {
     await pool.query("UPDATE buses SET is_active = FALSE WHERE id = ?", [req.params.id]);
     res.json({ message: "Bus deactivated" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Internal server error" });
-  }
-}
-
-// Get the latest GPS position of a bus
-export async function getBusLocation(req: Request, res: Response): Promise<void> {
-  try {
-    const [rows] = await pool.query(`
-      SELECT g.latitude, g.longitude, g.speed_kmh, g.heading_deg, g.logged_at,
-             t.id AS trip_id, t.status AS trip_status
-      FROM gps_logs g
-      JOIN trips t ON g.trip_id = t.id
-      WHERE g.bus_id = ?
-      ORDER BY g.logged_at DESC
-      LIMIT 1
-    `, [req.params.id]);
-    const logs = rows as unknown[];
-    if (!logs.length) { res.status(404).json({ error: "No location data found" }); return; }
-    res.json(logs[0]);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Internal server error" });
